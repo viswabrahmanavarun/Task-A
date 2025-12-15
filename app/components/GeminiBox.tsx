@@ -3,34 +3,55 @@
 import { useState } from "react";
 
 export default function GeminiBox() {
-  const [prompt, setPrompt] = useState<string>("");
-  const [response, setResponse] = useState<string>("");
+  const [prompt, setPrompt] = useState("");
+  const [response, setResponse] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleAsk = async () => {
-    // Gemini API placeholder
-    setResponse(`Gemini response for: "${prompt}"`);
+    if (!prompt.trim()) return;
+
+    setLoading(true);
+    setResponse("");
+
+    try {
+      const res = await fetch("/api/gemini", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt }),
+      });
+
+      const data = await res.json();
+      setResponse(data.text);
+    } catch {
+      setResponse("Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="w-full max-w-md p-6 border rounded-xl space-y-4">
-      <h3 className="text-lg font-semibold">Gemini AI</h3>
+    <div className="w-full max-w-md border p-4 space-y-3">
+      <h3 className="font-semibold">Gemini AI</h3>
 
       <input
+        type="text"
+        placeholder="Ask Gemini something..."
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
-        placeholder="Ask Gemini something..."
-        className="w-full border rounded px-3 py-2"
+        className="w-full border px-2 py-1"
       />
 
       <button
         onClick={handleAsk}
-        className="px-4 py-2 bg-black text-white rounded"
+        disabled={loading}
       >
-        Ask Gemini
+        {loading ? "Loading..." : "Ask Gemini"}
       </button>
 
       {response && (
-        <p className="text-sm text-gray-700">
+        <p>
           {response}
         </p>
       )}
